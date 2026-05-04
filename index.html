@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Video Estilo WhatsApp</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { 
+            background: #FF1493; 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: sans-serif; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Contenedor principal */
+        .video-wrapper {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #222;
+        }
+
+        /* Clase para el video que se ve GRANDE */
+        .grande {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+            transition: all 0.5s ease;
+        }
+
+        /* Clase para el video que se ve PEQUEÑO */
+        .pequeno {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 120px;
+            height: 180px;
+            border: 3px solid white;
+            border-radius: 15px;
+            object-fit: cover;
+            z-index: 10;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            transition: all 0.5s ease;
+        }
+
+        .ui { 
+            position: absolute; 
+            top: 20px; 
+            left: 50%; 
+            transform: translateX(-50%);
+            z-index: 100; 
+            background: rgba(255,255,255,0.9); 
+            padding: 10px 20px; 
+            border-radius: 30px;
+            display: flex;
+            gap: 10px;
+        }
+
+        button { background: #ff0000; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        input { border: 1px solid #ccc; padding: 5px 10px; border-radius: 15px; width: 100px; }
+    </style>
+</head>
+<body>
+
+    <div class="ui">
+        <span>ID: <b>teamo</b></span>
+        <input id="id-amigo" placeholder="ID Amigo">
+        <button onclick="llamar()">LLAMAR</button>
+    </div>
+
+    <div class="video-wrapper">
+        <!-- El video remoto empieza siendo el GRANDE -->
+        <video id="remoto" class="grande" autoplay playsinline onclick="intercambiar()"></video>
+        <!-- Tu video empieza siendo el PEQUEÑO -->
+        <video id="local" class="pequeno" autoplay muted playsinline onclick="intercambiar()"></video>
+    </div>
+
+    <script>
+        const peer = new Peer('teamo'); 
+        let stream;
+        const vLocal = document.getElementById('local');
+        const vRemoto = document.getElementById('remoto');
+
+        // Activar mi cámara
+        navigator.mediaDevices.getUserMedia({video: true, audio: true}).then(s => {
+            stream = s;
+            vLocal.srcObject = s;
+        });
+
+        // Recibir llamada
+        peer.on('call', c => {
+            c.answer(stream);
+            c.on('stream', rs => vRemoto.srcObject = rs);
+        });
+
+        // Llamar a alguien
+        function llamar() {
+            const id = document.getElementById('id-amigo').value;
+            const c = peer.call(id, stream);
+            c.on('stream', rs => vRemoto.srcObject = rs);
+        }
+
+        // FUNCIÓN PARA INTERCAMBIAR (Estilo WhatsApp)
+        function intercambiar() {
+            if (vLocal.classList.contains('pequeno')) {
+                // Si el mio es pequeño, se vuelve grande y el otro pequeño
+                vLocal.className = 'grande';
+                vRemoto.className = 'pequeno';
+            } else {
+                // Si el mio es grande, se vuelve pequeño y el otro grande
+                vLocal.className = 'pequeno';
+                vRemoto.className = 'grande';
+            }
+        }
+
+        peer.on('error', err => {
+            if(err.type === 'unavailable-id') alert("ID 'teamo' ocupado. Prueba 'teamo-v'.");
+        });
+    </script>
+</body>
